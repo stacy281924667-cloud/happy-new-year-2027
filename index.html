@@ -370,7 +370,7 @@ for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,()=>{if(
 /* ---------- camera ---------- */
 const vid=$('vid'),bx=$('bones').getContext('2d'),say=(t,err)=>{const m=$('msg');m.textContent=err?t:'';m.hidden=!err};
 let live=false,stream,model,ready;
-const FILES=window.MP_FILES||{},SOURCES=['mp2/','https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'];
+const FILES=window.MP_FILES||{};
 const addScript=src=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.crossOrigin='anonymous';el.onload=ok;el.onerror=()=>no(new Error('script '+src));document.head.appendChild(el)});
 // apps like WeChat open links in their own browser, which often has no camera
 const inApp=/MicroMessenger|Lark|Feishu|DingTalk|Weibo|QQ\/|MQQBrowser|AlipayClient|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
@@ -380,46 +380,88 @@ function onHands(r){if(!live)return;const L=r.multiHandLandmarks||[];hands(L,vid
   // match object-fit: cover
   const vw=vid.videoWidth||4,vh=vid.videoHeight||3,k=Math.max(320/vw,240/vh),ox=(320-vw*k)/2,oy=(240-vh*k)/2,X=p=>ox+p.x*vw*k,Y=p=>oy+p.y*vh*k;
   L.forEach(l=>{BONES.forEach(b=>{bx.beginPath();b.forEach(i=>bx.lineTo(X(l[i]),Y(l[i])));bx.stroke()});l.forEach(p=>bx.fillRect(X(p)-3,Y(p)-3,6,6))})}
-// download the big files ourselves: in parallel, retried, with progress
+// hand tracking files: the same bytes live on several hosts. Each file starts from the
+// fastest-looking host; if it is going slowly, the next host joins in and the first to finish wins.
+const V='0.4.1675469240',NPM='https://registry.npmmirror.com/@mediapipe/hands/'+V+'/files/',OWN='mp2/',FULL='mp/',JSD='https://cdn.jsdelivr.net/npm/@mediapipe/hands@'+V+'/';
 const simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
-const BIG=[['hands_solution_packed_assets.data',1985451,''],['hand_landmark_lite.tflite',2071408,''],[simd?'hands_solution_simd_wasm_bin.wasm':'hands_solution_wasm_bin.wasm',simd?6026259:5917209,'application/wasm']];
-let got={};
-function progress(){const total=BIG.reduce((a,x)=>a+x[1],0),done=BIG.reduce((a,x)=>a+Math.min(x[1],got[x[0]]||0),0),p=Math.min(99,Math.round(done/total*100));
+const WB=simd?'hands_solution_simd_wasm_bin':'hands_solution_wasm_bin';
+const JS='text/javascript';
+// [name, size, type]; identical on every host
+const SAME=[['hands.js',45581,JS],[WB+'.js',simd?276479:276474,JS],[WB+'.wasm',simd?6026259:5917209,'application/wasm'],['hand_landmark_lite.tflite',2071408,''],['hands.binarypb',550,'']];
+// the packed assets differ by host: ours holds only the lite palm model, the mirrors hold the original
+const PD='hands_solution_packed_assets.data',PL='hands_solution_packed_assets_loader.js';
+const PACKS=[{k:'lite',b:OWN,d:1985451,l:8203},{k:'full',b:NPM,d:4326731,l:8327},{k:'full',b:FULL,d:4326731,l:8327},{k:'full',b:JSD,d:4326731,l:8327}];
+const HOSTS=[NPM,OWN,JSD,NPM];
+const WEIGHT={};SAME.forEach(x=>WEIGHT[x[0]]=x[1]);WEIGHT[PD]=1985451;
+let frac={},bytes=0;
+function progress(){let t=0,d=0;for(const n in WEIGHT){t+=WEIGHT[n];d+=WEIGHT[n]*Math.min(1,frac[n]||0)}const p=Math.min(99,Math.round(d/t*100));
   const btn=$('start');if(btn&&btn.disabled&&/^Loading/.test(btn.textContent))btn.textContent='Loading hand tracking… '+p+'%'}
-// keep the model on the phone after the first download, so later visits skip the network
-const store=async()=>{try{return await caches.open('hny-model-v1')}catch(e){return null}};
-async function grab(url,name,type){
-  const c=await store();
-  try{const hit=c&&await c.match(url);if(hit){const b=await hit.blob();if(b.size>1000){got[name]=b.size;progress();return URL.createObjectURL(new Blob([b],{type}))}}}catch(e){}
-  for(let n=0;n<3;n++){
-    try{const q=await fetch(url,n?{cache:'reload'}:{});if(!q.ok)throw new Error(q.status);
-      const rd=q.body.getReader(),parts=[];got[name]=0;
-      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got[name]+=value.length;progress()}
-      const blob=new Blob(parts,{type});if(c)c.put(url,new Response(blob)).catch(()=>{});
-      return URL.createObjectURL(blob)}
-    catch(e){console.warn('retry',name,e);await new Promise(r=>setTimeout(r,600))}}
-  throw new Error('download failed: '+name);
+// keep the files on the phone after the first download, so later visits skip the network
+const store=async()=>{try{return await caches.open('hny-model-v2')}catch(e){return null}};
+const KEY='https://hny.local/';
+async function cached(c,key,type,min){try{const h=c&&await c.match(KEY+key);if(h){const b=await h.blob();if(b.size>=min)return new Blob([b],{type})}}catch(e){}return null}
+function save(c,key,blob){if(c)c.put(KEY+key,new Response(blob)).catch(()=>{})}
+async function pull(url,size,type,signal,onBytes){
+  let n=0;const parts=[];
+  {const q=await fetch(url,{signal});if(!q.ok)throw new Error(q.status+' '+url);
+  const rd=q.body.getReader();
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onBytes(n)}}
+  if(n<size)throw new Error('short '+url);
+  return new Blob(parts,{type});
+}
+// cands: [{url,size,extra?}] → resolves with {blob,c} from the first host to finish
+function race(cands,name,type){
+  return new Promise((ok,no)=>{
+    let i=0,won=false,last;const live=[];
+    const begin=()=>{
+      if(i>=cands.length)return;const c=cands[i++],ac=new AbortController(),a={c,ac,n:0,t:performance.now()};live.push(a);
+      const extra=c.extra?c.extra(ac.signal):null;if(extra)extra.catch(()=>{});
+      pull(c.url,c.size,type,ac.signal,n=>{bytes+=n-a.n;a.n=n;frac[name]=Math.max(frac[name]||0,n/c.size);progress()})
+        .then(async b=>{const x=extra&&await extra;if(won)return;won=true;clearInterval(tm);live.forEach(o=>o!==a&&o.ac.abort());ok({blob:b,c,extra:x})})
+        .catch(e=>{last=e;live.splice(live.indexOf(a),1);if(won)return;if(i<cands.length)begin();else if(!live.length){clearInterval(tm);no(last)}});
+    };
+    // add the next host when every running download would still need more than ~2 s,
+    // unless the phone is already pulling data fast overall (then the line is just busy)
+    let lb=bytes,lt=performance.now();
+    const tm=setInterval(()=>{const now=performance.now(),rate=(bytes-lb)/Math.max((now-lt)/1000,.1);lb=bytes;lt=now;
+      if(won||i>=cands.length)return;
+      if(rate>1.5e6)return;
+      const slow=live.every(a=>{const s=(performance.now()-a.t)/1000;if(s<1)return false;return (a.c.size-a.n)/Math.max(a.n/s,1)>2});
+      if(slow)begin()},300);
+    begin();
+  });
+}
+async function getSame([name,size,type],c){
+  if(FILES[name])return FILES[name];
+  const hit=await cached(c,name,type,size);if(hit){frac[name]=1;progress();return URL.createObjectURL(hit)}
+  const {blob}=await race(HOSTS.map(b=>({url:b+name,size})),name,type);
+  save(c,name,blob);return URL.createObjectURL(blob);
+}
+async function getPack(c){
+  if(FILES[PD])return {[PD]:FILES[PD],[PL]:FILES[PL]||OWN+PL};
+  for(const k of ['lite','full']){const d=await cached(c,k+'/'+PD,'',1e6),l=await cached(c,k+'/'+PL,JS,8000);
+    if(d&&l){frac[PD]=1;progress();return {[PD]:URL.createObjectURL(d),[PL]:URL.createObjectURL(l)}}}
+  const {blob,c:p,extra}=await race(PACKS.map(p=>({url:p.b+PD,size:p.d,k:p.k,extra:sig=>pull(p.b+PL,p.l,JS,sig,()=>{})})),PD,'');
+  save(c,p.k+'/'+PD,blob);save(c,p.k+'/'+PL,extra);
+  return {[PD]:URL.createObjectURL(blob),[PL]:URL.createObjectURL(extra)};
 }
 const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timed out')),ms))]);
-async function tryLoad(b){
-  got={};
-  const urls=await Promise.all(BIG.map(([n,,t])=>FILES[n]?FILES[n]:grab(b+n,n,t)));
-  const local={};BIG.forEach(([n],i)=>local[n]=urls[i]);
-  if(!window.Hands)await addScript(b+'hands.js');
-  const m=new Hands({locateFile:f=>local[f]||FILES[f]||b+f});
+async function tryLoad(){
+  frac={};bytes=0;const c=await store();
+  const [urls,pack]=await Promise.all([Promise.all(SAME.map(x=>getSame(x,c))),getPack(c)]);
+  const local={...pack};SAME.forEach(([n],i)=>local[n]=urls[i]);
+  if(!window.Hands)await addScript(local['hands.js']);
+  const m=new Hands({locateFile:f=>local[f]||FILES[f]||OWN+f});
   m.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.55});
   m.onResults(onHands);
-  // the big files are in memory now, so starting up should be quick
   await within(m.initialize(),30000);
   const w=mk(64,48);w.getContext('2d').fillRect(0,0,64,48);await within(m.send({image:w}),15000);
   return m;
 }
 function load(){
   return ready=ready||(async()=>{
-    // our own copy first (each file is retried), then the CDN
     let err;
-    for(const b of SOURCES){
-      try{model=await tryLoad(b);document.documentElement.dataset.model='ready';return}catch(e){err=e;console.warn('hand model from',b,e)}}
+    for(let n=0;n<2;n++){try{model=await tryLoad();document.documentElement.dataset.model='ready';return}catch(e){err=e;console.warn('hand model',e)}}
     throw err;
   })().catch(e=>{ready=null;document.documentElement.dataset.model='failed';console.error('hand model',e);throw e});
 }
