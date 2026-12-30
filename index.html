@@ -64,7 +64,7 @@ h1{margin:0;font:400 clamp(42px,5.6vw,72px)/.95 "Jersey 10","Courier New",monosp
   <div class="cam" id="cam">
     <div id="view" hidden><video id="vid" playsinline muted></video><canvas id="bones" width="320" height="240"></canvas><button id="stop" type="button">Turn off</button></div>
     <button id="start" type="button">Turn on camera</button>
-    <p id="msg" role="status">Video stays in your browser and is never uploaded. No camera? Click or hold the sky.</p>
+    <p id="msg" role="status" hidden></p>
   </div>
   <div id="guide"></div>
 </div>
@@ -368,7 +368,7 @@ setInterval(()=>{if(pd&&cursors.p)cursors.p.charge=now-pd.t},60);
 for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,()=>{if(!ac||ac.state!=='running')setSound(true)},{capture:true,passive:true});
 
 /* ---------- camera ---------- */
-const vid=$('vid'),bx=$('bones').getContext('2d'),say=t=>$('msg').textContent=t;
+const vid=$('vid'),bx=$('bones').getContext('2d'),say=(t,err)=>{const m=$('msg');m.textContent=err?t:'';m.hidden=!err};
 let live=false,stream,model,ready;
 const FILES=window.MP_FILES||{},SOURCES=['mp/','https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'];
 async function reachable(b){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const q=await fetch(b+'hands.binarypb',{signal:c.signal});clearTimeout(t);return q.ok}catch(e){return false}}
@@ -381,7 +381,7 @@ function load(){
   return ready=ready||(async()=>{
     const base=window.Hands?'mp/':await pickSource();if(!window.Hands)await addScript(base+'hands.js');
     model=new Hands({locateFile:f=>FILES[f]||base+f});
-    model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.55});
+    model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.55});
     model.onResults(r=>{if(!live)return;const L=r.multiHandLandmarks||[];hands(L,vid.videoWidth/vid.videoHeight||1.33);
       bx.clearRect(0,0,320,240);bx.strokeStyle='#ff8a5c';bx.fillStyle='#fff3ea';bx.lineWidth=3;
       // match object-fit: cover
@@ -389,7 +389,7 @@ function load(){
       L.forEach(l=>{BONES.forEach(b=>{bx.beginPath();b.forEach(i=>bx.lineTo(X(l[i]),Y(l[i])));bx.stroke()});l.forEach(p=>bx.fillRect(X(p)-3,Y(p)-3,6,6))})});
     await model.initialize();
     const w=mk(64,48);w.getContext('2d').fillRect(0,0,64,48);await model.send({image:w});
-    document.documentElement.dataset.model='ready';if(!live&&!stream&&!inApp)say('Hand tracking is ready. Video stays in your browser and is never uploaded.');
+    document.documentElement.dataset.model='ready';
   })().catch(e=>{ready=null;document.documentElement.dataset.model='failed';console.error('hand model',e);throw e});
 }
 async function start(){
@@ -399,22 +399,22 @@ async function start(){
     if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('no camera api'),{name:'NoApi'});
     stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'}});
   }catch(e){b.disabled=false;b.textContent='Turn on camera';
-    say(e.name==='NotFoundError'?'No camera found. Tap the sky or a gesture to launch fireworks.':inApp||e.name==='NoApi'?camHelp:'The camera is blocked. Allow it in your browser’s settings and try again, or just tap the sky.');return}
+    say(e.name==='NotFoundError'?'No camera found. Tap the sky or a gesture to launch fireworks.':inApp||e.name==='NoApi'?camHelp:'The camera is blocked. Allow it in your browser’s settings and try again, or just tap the sky.',1);return}
   vid.srcObject=stream;await vid.play();
   b.textContent='Loading hand tracking…';
-  try{await load()}catch(e){stream.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent='Try again';say('Hand tracking didn’t load. Check your connection and try again. You can still tap the sky.');return}
+  try{await load()}catch(e){stream.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent='Try again';say('Hand tracking didn’t load. Check your connection and try again. You can still tap the sky.',1);return}
   b.disabled=false;b.textContent='Turn on camera';b.hidden=true;$('view').hidden=false;$('cam').classList.add('live');
   say('Raise a hand to the camera. Make a fist to charge, open it to launch.');live=true;tick();
 }
 let errs=0;
-async function tick(){if(!live)return;if(vid.readyState>=2&&!document.hidden){try{await model.send({image:vid});errs=0}catch(e){if(++errs>20){stop();say('Hand tracking stopped. Turn the camera on to restart.');return}}}requestAnimationFrame(tick)}
+async function tick(){if(!live)return;if(vid.readyState>=2&&!document.hidden){try{await model.send({image:vid});errs=0}catch(e){if(++errs>20){stop();say('Hand tracking stopped. Turn the camera on to restart.',1);return}}}requestAnimationFrame(tick)}
 function stop(){live=false;stream&&stream.getTracks().forEach(t=>t.stop());vid.srcObject=null;$('view').hidden=true;$('start').hidden=false;$('cam').classList.remove('live');cursors.a=cursors.b=null;for(const k in HS)delete HS[k];say('Camera is off.')}
 $('start').onclick=()=>{setSound(true);start()};$('stop').onclick=stop;
 // Allowing the camera reloads the page once: carry on from there.
 (async()=>{let t=0;try{t=+sessionStorage.getItem('cam');sessionStorage.removeItem('cam')}catch(e){}
   if(Date.now()-t<60000)try{if((await navigator.permissions.query({name:'camera'})).state==='granted')start()}catch(e){}})();
-setTimeout(()=>load().catch(()=>{}),2500);
-if(inApp)say(camHelp);
+setTimeout(()=>load().catch(()=>{}),100);
+
 
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,120)});
 resize();
