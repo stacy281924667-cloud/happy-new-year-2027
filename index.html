@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy New Year 2027</title>
+<meta name="claude:search" content="A full-screen New Year greeting: pixel fireworks over the Shanghai skyline at night, set off by hand gestures through the camera, or by mouse, touch and keys. Different gestures draw big blooms, 2027, a heart, spark trails, and a 3, 2, 1 countdown to a grand finale.">
+<meta name="description" content="Set off pixel fireworks with your hands. Happy New Year 2027.">
+<meta property="og:title" content="Happy New Year 2027">
+<meta property="og:description" content="Set off pixel fireworks with your hands.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%23160c1c' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ff5a3c' d='M4 1h1v2H4zM4 6h1v2H4zM1 4h2v1H1zM6 4h2v1H6zM2 2h1v1H2zM6 2h1v1H6zM2 6h1v1H2zM6 6h1v1H6z'/%3E%3Cpath fill='%23ffb852' d='M4 4h1v1H4z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Jersey 10";src:url(https://cdn.jsdelivr.net/npm/@fontsource/jersey-10@6.0.0/files/jersey-10-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Sans";font-weight:400;src:url(https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@6.0.1/files/noto-sans-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Sans";font-weight:500;src:url(https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@6.0.1/files/noto-sans-latin-500-normal.woff2) format("woff2");font-display:swap}
+:root{--bg:#160c1c;--ink:#fff3ea;--soft:#cdb9c6;--panel:#24142c;--line:#4b3050;--hot:#ff5a3c;--on:#230a08}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans","Helvetica Neue",Arial,sans-serif;overflow:hidden;color-scheme:dark}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#sky{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+header{position:fixed;top:0;left:0;right:0;padding:24px 28px;display:flex;justify-content:space-between;gap:16px;align-items:flex-start;pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 14px var(--bg)}
+h1{margin:0;font:400 clamp(42px,5.6vw,72px)/.95 "Jersey 10","Courier New",monospace}
+.tools{display:flex;gap:4px;align-items:center;pointer-events:auto;flex:none}
+.tools button{height:44px;padding:0 12px;font-size:14px;color:var(--ink);border-radius:6px}
+.tools button:hover{background:var(--panel)}
+@media(max-width:600px){header{padding:16px;flex-direction:column;gap:6px}.tools{margin-left:-12px}}
+</style>
+<canvas id="sky" aria-label="Night sky. Click or hold to launch fireworks"></canvas>
+<header>
+  <div><h1>Happy New Year 2027</h1></div>
+  <div class="tools">
+    <button id="snd" type="button" aria-pressed="false">Sound: off</button>
+  </div>
+</header>
+
+<style>
+#dock{position:fixed;left:28px;right:28px;bottom:24px;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#dock>*{pointer-events:auto}
+.cam{width:248px;flex:none}
+#start{width:100%;min-height:52px;padding:10px 16px;border-radius:8px;background:var(--hot);color:var(--on);font-weight:500}
+#start:disabled{cursor:default;opacity:.75}
+#msg{margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--soft);background:var(--bg);padding:4px 8px;border-radius:6px}
+#view{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#000;aspect-ratio:4/3}
+#view video,#view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#view video{opacity:.65}
+#stop{position:absolute;right:4px;top:4px;min-height:44px;padding:0 12px;font-size:13px;color:#fff;background:#000a;border-radius:6px}
+#guide{display:grid;grid-template-columns:repeat(6,minmax(0,112px));background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px}
+#guide button{padding:6px 2px 8px;border-radius:6px;font-size:14px;line-height:1.35;text-align:center}
+#guide button:hover,#guide button.on{background:var(--hot);color:var(--on)}
+#guide small{display:block;font-size:13px;color:var(--soft)}
+#guide button:hover small,#guide .on small{color:inherit}
+#guide svg{width:44px;height:44px;display:block;margin:0 auto 2px;stroke:currentColor;fill:none;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:900px){#dock{left:12px;right:12px;bottom:12px;flex-direction:column;align-items:stretch;gap:10px}.cam{width:auto}.cam.live{width:140px}#guide{grid-template-columns:repeat(6,minmax(0,1fr))}#guide svg{width:32px;height:32px}}
+@media(max-width:600px){#guide{display:flex;flex-wrap:wrap;justify-content:center}#guide button{padding:4px 2px;width:33.3%}}
+</style>
+<div id="dock">
+  <div class="cam" id="cam">
+    <div id="view" hidden><video id="vid" playsinline muted></video><canvas id="bones" width="320" height="240"></canvas><button id="stop" type="button">Turn off</button></div>
+    <button id="start" type="button">Turn on camera</button>
+    <p id="msg" role="status">Video stays in your browser and is never uploaded. No camera? Click or hold the sky.</p>
+  </div>
+  <div id="guide"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('sky'),ctx=cv.getContext('2d'),R=Math.random,TAU=Math.PI*2;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PAL=[[1,.36,.22],[1,.72,.32],[1,.42,.62],[.35,.88,.68],[.62,.72,1],[1,.93,.84]];
+const pick=()=>PAL[R()*PAL.length|0];
+const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+
+/* ---------- grid ---------- */
+let W,H,c,gw,gh,buf,gl,low,lctx,img,tiny,layer,lay,tile,sky,city;
+let flash=[0,0,0];
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);
+  c=Math.round((innerWidth>900?6:4)*d);
+  W=cv.width=Math.round(innerWidth*d);H=cv.height=Math.round(innerHeight*d);
+  gw=Math.ceil(W/c);gh=Math.ceil(H/c);
+  buf=new Float32Array(gw*gh*3);
+  low=mk(gw,gh);lctx=low.getContext('2d');img=lctx.createImageData(gw,gh);
+  tiny=mk(Math.ceil(gw/7),Math.ceil(gh/7));
+  layer=mk(W,H);lay=layer.getContext('2d');
+  tile=mk(c,c);const t=tile.getContext('2d'),g=Math.max(1,Math.round(c/6));t.fillRect(0,0,c,g);t.fillRect(0,0,g,c);
+  sky=mk(W,H);const s=sky.getContext('2d'),q=s.createLinearGradient(0,0,0,H);
+  q.addColorStop(0,'#0e0814');q.addColorStop(.55,'#1f1029');q.addColorStop(.85,'#4a1d3a');q.addColorStop(1,'#6b2a3c');
+  s.fillStyle=q;s.fillRect(0,0,W,H);
+  for(let i=0;i<150;i++){s.fillStyle=`rgba(255,240,230,${R()*.5+.1})`;s.fillRect((R()*gw|0)*c,(R()**1.6*gh*.7|0)*c,Math.ceil(c/3),Math.ceil(c/3))}
+  buildCity();
+}
+/* skyline cells: 1 body, 2 window, 3 edge, 4 pink light, 5 blue light, 6 lit sandstone, 7 stone, 8 copper green, 9 red.  LUT: r,g,b, how much firework light it catches */
+const LUT=[0,[.07,.035,.085,.1],[.66,.42,.3,.7],[.36,.2,.36,.5],[.86,.32,.52,.5],[.46,.44,.88,.5],[.76,.54,.34,.5],[.3,.2,.24,.35],[.26,.62,.52,.5],[.86,.2,.16,.5]];
+function buildCity(){
+  city=new Uint8Array(gw*gh);
+  const d=cv.width/innerWidth,small=gw<150,dock=small?$('dock').offsetHeight+12:$('guide').offsetHeight+24;
+  gl=Math.round(gh-(dock+12)*d/c);
+  const span=small?116:238,sx=gw/span,S=Math.min(sx,gl*.56/52),t=Math.max(.5,.5/S);
+  let seed=27;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,hy=Math.hypot,ab=Math.abs;
+  // f(x from the centre, y up from the ground, cell i, cell j) gives the cell's kind, or 0
+  const paint=(x,w,h,f)=>{const ox=Math.round((x+w/2)*sx-w*S/2);for(let j=0;j<h*S;j++)for(let i=0;i<w*S;i++){const v=f((i+.5)/S-w/2,(j+.5)/S,i,j),X=ox+i,Y=gl-1-j;if(v!==0&&v!==undefined&&X>=0&&X<gw&&Y>=0)city[Y*gw+X]=v<0?0:v}};
+  const win=(i,j,p)=>i%2&&j%2&&rnd()<p?2:1;
+  const tower=(h,half,p=.5,e=3)=>(x,y,i,j)=>{const w=half(y);return ab(x)>w||y>h?0:ab(x)>w-1/S||y>h-1/S?e:win(i,j,p)};
+  // low town behind everything
+  for(let x=-2;x<span;){const w=6+rnd()*8,h=4+rnd()*8;paint(x,w,h,(a,y,i,j)=>win(i,j,.22));x+=w}
+
+  const pearl=(x,y,i,j)=>{const a=hy(x,y-14),b=hy(x,y-30);
+    if(a<5.4)return a>4.4||(i+j)%2?4:7;if(b<3.7)return b>2.8||(i+j)%2?4:7;if(hy(x,y-37)<1.6)return 4;
+    if(y>37)return ab(x)<t?3:0;if(y>30)return ab(x)<1.1?3:0;
+    if(y>14)return ab(x)<2.7?(ab(x)>1.6?3:1):0;
+    if(ab(ab(x)-(7.4-y*.42))<t)return 3;return ab(x)<2.7?(ab(x)>1.6?3:1):0};
+  const jinmao=(x,y,i,j)=>{if(y>31)return ab(x)<t?6:0;const k=Math.floor(y/6.5),w=4.7-k*.75;return ab(x)>w?0:ab(x)>w-1/S||y%6.5>6.5-1/S?6:win(i,j,.4)};
+  const swfc=(x,y,i,j)=>{const w=5-Math.max(0,y-12)*.09;if(y>36&&y<40&&ab(x)<w-1.1)return -1;return tower(42,()=>w,.45,5)(x,y,i,j)};
+  const shtower=(x,y,i,j)=>{const w=5.6-y*.055,q=x+Math.sin(y*.07)*.8;if(ab(q)>w||y>50+q*.6)return 0;if(ab(q)>w-1/S)return 3;return((q+y*.32)%8+8)%8<1.1?5:win(i,j,.4)};
+
+  // Garden Bridge: two steel humps over the creek
+  const bridge=(x,y,i)=>{const q=ab(x)-8.5,top=11.5*(1-(q/8.6)**2)**.5;if(y<2.2)return y>1.2?5:ab(q)>7.6||ab(x)<1?7:0;if(ab(q)>8.5||y>top)return 0;
+    return top-y<1.2*Math.max(1,.9/S)?5:ab(((q+y*.55)%4+4)%4-2)<t*.8||ab(((q-y*.55)%4+4)%4-2)<t*.8?3:0};
+  // the Bund: domed bank, clock tower, green pyramid roof
+  const bank=(x,y,i,j)=>{const X=ab(x);if(y<14)return X>11.6?0:y>13||X>11.6-1/S||ab(y-5)<.5?6:X<4.6&&y>5?(i%3?6:2):j%3&&i%3===1?2:7;
+    if(y<17)return X<4.8?(i%2?6:7):0;const d=hy(x,y-17);return d<4.8?(d>3.7?6:7):X<t&&y<25.5?6:0};
+  const clock=(x,y,i,j)=>{const X=ab(x);if(y<14)return X>5.8?0:X>5.8-1/S||y>13?6:i%3===1&&j%3?2:7;
+    if(y<27){if(X>3.7)return 0;const d=hy(x,y-22.6);return d<2.5?(d>1.6?6:5):X>3.7-1/S||y>26?6:7}
+    if(y<30)return X<2.7?6:0;return y<33?(X<1.7?6:0):X<t?6:0};
+  const peace=(x,y,i,j)=>{const X=ab(x);if(y<17)return X>5.7?0:X>5.7-1/S||y>16||(y<9&&y>8)?6:i%2&&j%3?2:7;return X<5.2*(1-(y-17)/11.5)?8:X<t&&y<30?6:0};
+  // Longhua pagoda: seven tiers with upturned eaves
+  const pagoda=(x,y,i,j)=>{const X=ab(x);if(y>30)return X<t?6:0;const n=Math.floor(y/4.28),v=y-n*4.28,b=4.3-n*.42;
+    if(v>2.9){const e=b+2.2-(v-2.9)*.9;return X<e?(X>e-1.2?6:9):0}if(v>2.1&&X>b+1.5&&X<b+2.6)return 6;return X<b?(X<.9&&v<2.2?2:X>b-1/S?6:7):0};
+  // Yu Garden pavilion: two curved roofs on a terrace
+  const pavilion=(x,y,i,j)=>{const X=ab(x),roof=(y0,h,w)=>{const k=(y-y0)/h;return k>=0&&k<=1&&X<w*(1-k)**1.7+1.6};
+    if(y<1.4)return 7;if(roof(15,4,4))return 8;if(y>19&&X<t)return 6;if(y>=12&&y<15)return X<3.6?(i%2?2:9):0;
+    if(roof(7.6,4.4,9.6))return y<8.4?6:8;if(y>8&&y<9.6&&ab(X-11)<.7)return 6;if(y<7.6)return X<8?(i%4===0?9:y<2.4?6:2):0;return 0};
+  // China Art Museum: the red crown, wider at every beam
+  const crown=(x,y,i,j)=>{const X=ab(x);if(y<7)return ab(X-5.2)<1.7?9:0;if(y>20.6)return 0;const n=Math.floor((y-7)/2.3),v=(y-7)%2.3,w=7+n*1.6;
+    if(X>w)return 0;return v>.95?9:i%3===0?9:1};
+  // Nanpu bridge: pylon and stay cables
+  const nanpu=(x,y)=>{const X=ab(x);if(ab(y-7)<.7)return 5;if(y<31&&ab(X-(y<20?2.4:2.4-(y-20)*.1))<t*1.1)return 6;if(X<2.4&&(ab(y-19)<.7||ab(y-29)<.7))return 6;
+    if(y>7&&X>2)for(const k of[1,.72,.44])if(ab(y-(7+23*k-(X-2)*23*k/(9.5*k+.6)))<t*1.3)return 7;return 0};
+
+  const plan=small?[[1,12,35,clock],[14,16,46,pearl],[31,10,37,jinmao],[42,11,42,swfc],[54,12,53,shtower],[68,14,34,pagoda],[84,31,21,crown]]
+    :[[1,35,13,bridge],[38,24,26,bank],[63,12,35,clock],[77,12,31,peace],[93,16,46,pearl],[111,10,37,jinmao],[122,11,42,swfc],[134,12,53,shtower],[149,14,34,pagoda],[164,25,21,pavilion],[190,31,21,crown],[222,16,32,nanpu]];
+  plan.forEach(p=>paint(...p));
+  for(let x=0;x<gw;x++)city[gl*gw+x]=0,city[(gl-1)*gw+x]=3;
+}
+
+/* ---------- particles ---------- */
+let P=[],rockets=[],later=[],last=performance.now(),now=0;
+const add=p=>{if(P.length<14000)P.push(p)};
+const after=(s,f)=>later.push([now+s,f]);
+function glow(col,k){for(let i=0;i<3;i++)flash[i]=Math.min(1.2,flash[i]+col[i]*k)}
+function ray(x,y,a,v,col,life,o){add({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,col,t:0,life,drag:.95,g:.006,b:1,...o})}
+function peony(x,y,r,col=pick(),col2=pick()){
+  const n=Math.min(700,60+r*r*.55);
+  for(let i=0;i<n;i++){const k=Math.sqrt(R()),in_=k<.45;ray(x,y,R()*TAU,k*r*.052,in_?col2:col,45+R()*35,{b:in_?1.1:.8})}
+  boom(r);glow(col,r/45);
+}
+function mum(x,y,r,col=pick(),col2=[1,.93,.84]){
+  const rays=Math.round(26+r*.7);
+  for(let i=0;i<rays;i++){const a=i/rays*TAU;for(let k=3;k<=10;k++)ray(x,y,a,k/10*r*.052,k>8?col2:col,70+R()*30,{b:.55+k*.05,g:.005})}
+  for(let i=0;i<r*3;i++)ray(x,y,R()*TAU,R()*r*.02,col2,35+R()*20);
+  boom(r);glow(col,r/38);
+}
+function willow(x,y,r,col=PAL[1]){
+  for(let i=0;i<r*5;i++)ray(x,y,R()*TAU,(.35+R()*.65)*r*.045,col,110+R()*70,{g:.018,drag:.955,b:.7});
+  boom(r);glow(col,r/45);
+}
+/* shapes: a real burst first; its sparks then gather on the drawing, glitter, shed embers and fall like a willow */
+function shape(pts,x,y,hold=130,o={}){
+  const keep=o.keep||1,w=pts.reduce((m,p)=>Math.max(m,Math.abs(p[0])),1),hs=pts.reduce((m,p)=>Math.max(m,Math.abs(p[1])),1);
+  for(const [px,py,col] of pts){if(R()>keep)continue;const a=R()*TAU,v=(.3+R()*.7)*Math.min(w,gh*.3)*.07;
+    add({x,y,vx:Math.cos(a)*v*1.3,vy:Math.sin(a)*v*.8,tx:Math.round(x+px),ty:Math.round(y+py),fast:o.fast,gather:o.fast?2+R()*4:10+R()*16,hold:hold+R()*(o.fast?7:o.tail?30:70),col:R()<(o.hot??.25)?PAL[5]:col,ph:R()*TAU,sp:.07+R()*.12,shed:o.shed||0,lo:o.lo||.14,amp:o.amp??.04,t:0,life:hold+(o.fast?26:o.tail||150)+R()*(o.fast?22:o.tail?25:70),drag:.955,g:.018,b:1})}
+  if(o.halo){const n=54;for(let i=0;i<n;i++)for(let k=5;k<=9;k++)ray(x,y,i/n*TAU,k/9*Math.min(w*.95,gh*.34)*.052,k>7?PAL[5]:o.halo,60+R()*30,{b:.5})}
+  boom(30);glow(o.halo||[1,.7,.6],.7);
+}
+const GL={H:'10001 10001 10001 11111 10001 10001 10001',A:'01110 10001 10001 11111 10001 10001 10001',P:'11110 10001 10001 11110 10000 10000 10000',Y:'10001 10001 01010 00100 00100 00100 00100',N:'10001 11001 10101 10101 10011 10001 10001',E:'11111 10000 10000 11110 10000 10000 11111',W:'10001 10001 10001 10101 10101 11011 10001',R:'11110 10001 10001 11110 10100 10010 10001',I:'111 010 010 010 010 010 111',F:'11111 10000 10000 11110 10000 10000 10000',2:'01110 10001 00001 00110 01000 10000 11111',0:'01110 10001 10011 10101 11001 10001 01110',7:'11111 00001 00010 00100 00100 01000 01000',D:'11110 10001 10001 10001 10001 10001 11110',S:'01111 10000 10000 01110 00001 00001 11110',G:'01110 10001 10000 10111 10001 10001 01110',T:'11111 00100 00100 00100 00100 00100 00100',M:'10001 11011 10101 10101 10001 10001 10001',' ':'000 000 000 000 000 000 000'};
+function text(str,k,colOf){
+  const out=[];let x=0;
+  [...str].forEach((ch,ci)=>{const rows=GL[ch].split(' ');rows.forEach((r,j)=>[...r].forEach((b,i)=>{if(b==='1')for(let a=0;a<k;a++)for(let d=0;d<k;d++)out.push([x+i*k+a,j*k+d,colOf(ci)])}));x+=(rows[0].length+1)*k});
+  const w=x-k;return {pts:out.map(([a,b,q])=>[a-w/2,b-3.5*k,q]),w};
+}
+const fit=(str,max)=>Math.max(1,Math.floor(gw*.86/text(str,1,()=>0).w)>max?max:Math.floor(gw*.86/text(str,1,()=>0).w));
+const clampX=(x,w)=>Math.max(w/2+3,Math.min(gw-w/2-3,x));
+/* 2027 drawn with strokes: open 2s with a long diagonal and a plain 0, so it can't be read as 8 */
+function digits(k,list=[2,0,2,7],cols=[PAL[0],PAL[1],PAL[2],PAL[1]]){
+  const cw=Math.round(5.9*k),w=Math.ceil(cw*list.length-.9*k),h=Math.ceil(7*k),c=mk(w,h),q=c.getContext('2d',{willReadFrequently:true}),pts=[];
+  list.forEach((n,i)=>{q.setTransform(k,0,0,k,i*cw,0);q.lineWidth=1.15;q.lineJoin='miter';q.beginPath();
+    if(n===2){q.moveTo(.6,2);q.bezierCurveTo(.7,.1,4.4,.1,4.3,2.1);q.bezierCurveTo(4.2,3.4,2.3,4.5,.9,6.42);q.lineTo(4.95,6.42)}
+    else if(n===3){q.moveTo(.7,1.7);q.bezierCurveTo(1.1,.2,4.3,.2,4.2,1.95);q.bezierCurveTo(4.1,3.2,2.9,3.35,1.9,3.35);q.moveTo(1.9,3.35);q.bezierCurveTo(3.2,3.35,4.5,3.7,4.45,5);q.bezierCurveTo(4.4,6.9,.9,6.9,.6,5.2)}
+    else if(n===1){q.moveTo(1,2);q.lineTo(2.7,.7);q.lineTo(2.7,6.42);q.moveTo(.9,6.42);q.lineTo(4.5,6.42)}
+    else if(n===0)q.ellipse(2.5,3.5,1.9,2.9,0,0,TAU);
+    else{q.moveTo(.1,.6);q.lineTo(4.4,.6);q.lineTo(1.9,7)}
+    q.stroke()});
+  const d=q.getImageData(0,0,w,h).data;for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(d[(j*w+i)*4+3]>120)pts.push([i-w/2,j-h/2,cols[Math.min(cols.length-1,i/cw|0)]]);
+  return {pts,w,h};
+}
+const grain=w=>({keep:w>70?.86:.95,shed:.003,lo:w>70?.1:.13,amp:w>70?.055:.04});
+function year(x,y){const t=digits(Math.min(6,gw*.8/23.6));shape(t.pts,clampX(x,t.w),Math.max(t.h/2+14,y),150,{...grain(t.w),halo:PAL[1]})}
+function heart(x,y){
+  const w=Math.round(Math.min(gw*.5,gh*.46,62)),col=PAL[R()<.5?0:2],pts=[];
+  for(let j=0;j<w;j++)for(let i=0;i<w;i++){const a=(i+.5)/w*2.5-1.25,b=1.22-(j+.5)/w*2.4,v=(a*a+b*b-1)**3-a*a*b**3;if(v<0)pts.push([i-w/2,j-w/2,v>-.12?PAL[5]:col])}
+  shape(pts,clampX(x,w),Math.max(w/2+12,Math.min(gh*.45,y)),170,{keep:.6,shed:.003,lo:.1,amp:.055,halo:col});
+}
+/* both palms: 3, 2, 1, then every firework */
+let showEnd=-1;
+function finale(){
+  if(now<showEnd)return;showEnd=now+10;
+  const cols=[PAL[2],PAL[1],PAL[0]];
+  [3,2,1].forEach((n,i)=>after(.05+i*.85,()=>{const t=digits(Math.min(8.5,gh*.055,gw*.09),[n],[cols[i]]);
+    shape(t.pts,gw/2,gh*.33,34,{fast:1,keep:.92,lo:.12,amp:.045})}));
+  const T=2.65,X=[.5,.2,.8,.34,.66,.08,.92],Y=[.3,.24,.24,.42,.42,.4,.4];
+  // everything at once
+  X.forEach((x,i)=>after(T+i*.05,()=>bursts[i%3](gw*x,gh*Y[i],big()*(i?.75:1.15),PAL[i%5])));
+  const sparks=(y0,dir)=>{for(let i=0;i<60;i++)after(T+.25+i*.01,()=>{const u=dir>0?i/60:1-i/60,x=gw*(.05+.9*u),y=y0+Math.sin(u*TAU*1.5)*gh*.08;for(let k=0;k<4;k++)ray(x,y,R()*TAU,R()*.2,k%2?PAL[1]:PAL[2],45+R()*45,{g:.008,b:.8})})};
+  sparks(gh*.3,1);sparks(gh*.4,-1);
+  for(let i=0;i<7;i++)after(T+.3+i*.12,()=>rocket(gw*(.06+.88*((i*3)%7)/6),gh*(.16+R()*.26),i%3));
+  after(T+1.4,()=>[.5,.16,.84].forEach((x,i)=>after(i*.12,()=>bursts[i?1:0](gw*x,gh*.3,big()*(i?.8:1.2),PAL[[2,3,4][i]]))));
+  after(T+2.6,()=>{const k=Math.max(1,Math.min(6,Math.floor(gh*.028))),yr=digits(Math.min(k,gw*.8/23.6));shape(yr.pts,gw/2,gh*.28,195,{...grain(yr.w),halo:PAL[2],tail:60});
+    const s=gw<120?1:Math.min(2,fit('HAPPY NEW YEAR',2)),y0=gh*.28+3.5*k+6*s,L=text('HAPPY NEW YEAR',s,()=>0).w>gw*.94?['HAPPY','NEW YEAR']:['HAPPY NEW YEAR'];
+    L.forEach((l,i)=>after(.2*(i+1),()=>shape(text(l,s,()=>PAL[1]).pts,gw/2,y0+i*9*s,185,{tail:60})))});
+  for(let i=0;i<8;i++)after(T+3+i*.16,()=>rocket(gw*(i%2?.05+R()*.09:.86+R()*.09),gh*(.2+R()*.35),i%4>1?1:0));
+  after(T+5.7,()=>X.forEach((x,i)=>after(i*.05,()=>bursts[i%2](gw*x,gh*Y[i],big()*.85,PAL[(i+2)%5]))));
+}
+function rocket(x,y,type=0){rockets.push({x:x+(R()-.5)*10,y:gl,tx:x,ty:y,t:0,type,col:pick(),sx:null})}
+const bursts=[(x,y,r,q)=>mum(x,y,r,q),(x,y,r)=>peony(x,y,r),(x,y,r)=>willow(x,y,r)];
+const big=()=>Math.min(gw*.36,gh*.3,48);
+
+/* ---------- sound ---------- */
+let ac,noise,sound=false;
+function boom(r){
+  if(!sound||!ac)return;const t=ac.currentTime,s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=noise;f.type='lowpass';f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(60,t+.7);
+  g.gain.setValueAtTime(Math.min(.5,r/70),t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);
+  s.connect(f).connect(g).connect(ac.destination);s.start(t);s.stop(t+1.2);
+}
+function setSound(on){
+  sound=on;if(on){try{ac=ac||new AudioContext();ac.resume();if(!noise){noise=ac.createBuffer(1,ac.sampleRate*1.3,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=R()*2-1}}catch(e){sound=false}}
+  $('snd').textContent=sound?'Sound: on':'Sound: off';$('snd').setAttribute('aria-pressed',sound);
+}
+
+/* ---------- frame ---------- */
+const cursors={};
+function splat(x,y,col,b){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=gw||y>=gh)return;const i=(y*gw+x)*3;for(let k=0;k<3;k++)buf[i+k]=Math.min(1.7,buf[i+k]+col[k]*b)}
+function step(dt){
+  now+=dt/60;
+  for(let i=later.length;i--;)if(later[i][0]<=now)later.splice(i,1)[0][1]();
+  const dec=.86**dt;for(let i=0;i<buf.length;i++)buf[i]*=dec;
+  for(let i=0;i<3;i++)flash[i]*=.955**dt;
+  rockets=rockets.filter(r=>{r.t+=dt/42;const e=1-(1-Math.min(1,r.t))**2,x=r.x+(r.tx-r.x)*e,y=r.y+(r.ty-r.y)*e;splat(x,y,PAL[5],1);splat(x,y+1,r.col,.6);if(r.t>=1){bursts[r.type](r.tx,r.ty,big()*(.45+R()*.4),r.col);return false}return true});
+  P=P.filter(p=>{
+    p.t+=dt;
+    if(p.tx!==undefined&&p.t<p.hold){
+      if(p.t<p.gather){const d=p.drag**dt;p.vx*=d;p.vy*=d;p.x+=p.vx*dt;p.y+=p.vy*dt;splat(p.x,p.y,p.col,.45*dt);return true}
+      const k=1-(p.fast?.72:.88)**dt;p.x+=(p.tx-p.x)*k;p.y+=(p.ty-p.y)*k;const set=p.t>p.gather+(p.fast?13:36);if(set){p.x=p.tx;p.y=p.ty}
+      const tw=Math.sin(p.ph+p.t*p.sp);splat(p.x,p.y,p.col,(set?p.lo+p.amp*tw+(tw>.95?.14:0):.3)*dt);
+      if(set&&R()<p.shed*dt)ray(p.x,p.y,R()*TAU,R()*.12,p.col,40+R()*50,{g:.012,b:.6});
+      return true}
+    if(p.tx!==undefined&&!p.rel){p.rel=1;p.vx=(R()-.5)*.35;p.vy=(R()-.7)*.25}
+    const d=p.drag**dt;p.vx*=d;p.vy=p.vy*d+p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    const l=1-p.t/p.life;if(l<=0||p.y>gh)return false;
+    splat(p.x,p.y,p.col,p.b*Math.min(1,l*1.6)*(l<.35&&R()<.4?.15:.45)*dt);return true});
+  for(const k in cursors){const q=cursors[k];if(!q)continue;const r=q.closed?Math.min(9,2+q.charge*5):3;
+    for(let i=0;i<(q.closed?16:8);i++){const a=i/(q.closed?16:8)*TAU+now*(q.closed?3:0);splat(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r,q.closed?PAL[1]:PAL[5],.22*dt)}
+    if(q.closed)for(let i=0;i<3;i++){const a=R()*TAU,m=r*(1.5+R());splat(q.x+Math.cos(a)*m,q.y+Math.sin(a)*m,PAL[0],.5)}}
+}
+function render(){
+  const d=img.data;
+    for(let i=0,n=gw*gh;i<n;i++){let r=buf[i*3],g=buf[i*3+1],b=buf[i*3+2],mx=Math.max(r,g,b),a=mx*1.5;if(mx>1){const w=(mx-1)*.35;r=r/mx+w;g=g/mx+w;b=b/mx+w}const m=city[i];
+      if(i>=gl*gw){ // river: a dim, rippled mirror of what is above
+        const y=i/gw|0,x=i%gw,q=y-gl,sy=Math.max(0,gl-1-Math.round(q*1.7)),sx=Math.max(0,Math.min(gw-1,x+Math.round(Math.sin(q*1.9+now*1.6)*(1+q*.06)))),k=(sy*gw+sx)*4,o=d[k+3]/255*(q%2?.5:.32),j=i*4;
+        d[j]=20+d[k]*o;d[j+1]=11+d[k+1]*o;d[j+2]=30+d[k+2]*o;d[j+3]=235;continue}
+      if(m){const L=LUT[m],k=L[3];r=r*.85+flash[0]*k+L[0];g=g*.85+flash[1]*k+L[1];b=b*.85+flash[2]*k+L[2];a=1}
+      const j=i*4;d[j]=r*255;d[j+1]=g*255;d[j+2]=b*255;d[j+3]=a*255}
+    lctx.putImageData(img,0,0);
+    const s=tiny.getContext('2d');s.clearRect(0,0,tiny.width,tiny.height);s.imageSmoothingEnabled=true;s.drawImage(low,0,0,tiny.width,tiny.height);
+    lay.globalCompositeOperation='source-over';lay.clearRect(0,0,W,H);lay.imageSmoothingEnabled=false;lay.drawImage(low,0,0,gw*c,gh*c);
+    lay.globalCompositeOperation='destination-out';lay.globalAlpha=.6;lay.fillStyle=lay.createPattern(tile,'repeat');lay.fillRect(0,0,W,H);lay.globalAlpha=1;
+    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;ctx.drawImage(sky,0,0);
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgb(${flash.map(v=>Math.min(60,v*38)|0)})`;ctx.fillRect(0,0,W,H);
+    ctx.imageSmoothingEnabled=true;ctx.globalAlpha=.55;ctx.drawImage(tiny,0,0,gw*c,gh*c);
+    ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.drawImage(layer,0,0);
+}
+let touched=-99,nextAuto=3;
+function loop(t){const dt=Math.min(3,(t-last)/16.67);last=t;
+  if(!calm&&!live&&now-touched>9&&now>showEnd+1&&now>nextAuto){rocket(gw*(.12+R()*.76),gh*(.2+R()*.28),R()*3|0);nextAuto=now+1.6+R()*1.8}
+  step(dt);render();requestAnimationFrame(loop)}
+
+/* ---------- gestures ---------- */
+const BONES=[[0,1,2,3,4],[0,5,6,7,8],[9,10,11,12],[13,14,15,16],[0,17,18,19,20],[5,9,13,17]];
+const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function classify(l){
+  const s=D(l[0],l[9])||1e-6,up=[8,12,16,20].map(t=>D(l[t],l[0])>D(l[t-2],l[0])*1.12);
+  const pin=D(l[4],l[8])/s,[i,m,r,p]=up,n=up.filter(Boolean).length;
+  if(pin<.32&&(m||r||p))return 'pinch';
+  if(n===0)return 'fist';
+  if(i&&m&&!r&&!p)return 'two';
+  if(i&&p&&!m&&!r)return 'rock';
+  if(i&&n===1)return 'point';
+  if(n===4&&pin>.5)return 'palm';
+  return 'other';
+}
+const HS={};let bothAt=0;
+function track(id,l,aspect){
+  const pts=l.map(p=>({x:p.x*aspect,y:p.y})),raw=classify(pts);
+  const s=HS[id]=HS[id]||{g:'none',raw:'',n:0,since:now,closed:0,done:0};s.seen=now;
+  const a=raw==='pinch'?{x:(l[4].x+l[8].x)/2,y:(l[4].y+l[8].y)/2}:raw==='point'?l[8]:l[9];
+  const m=v=>Math.max(0,Math.min(1,(v-.14)/.72)),tx=(1-m(a.x))*gw,ty=m(a.y)*gh*.8;
+  if(s.x===undefined){s.x=tx;s.y=ty}s.x+=(tx-s.x)*.55;s.y+=(ty-s.y)*.55;
+  if(raw===s.raw)s.n++;else{s.raw=raw;s.n=1}
+  if(s.n>=2&&raw!==s.g&&raw!=='other'){
+    const from=s.g,held=now-s.since,wasClosed=from==='fist'||from==='pinch',closed=raw==='fist'||raw==='pinch';
+    if(closed&&!wasClosed)s.closed=now;
+    if(wasClosed&&(raw==='palm'||from==='pinch'&&raw!=='fist')){
+      const pw=Math.min(1,(now-s.closed)/1.6);
+      if(from==='fist')mum(s.x,s.y,big()*(.5+.5*pw));else(R()<.5?peony:willow)(s.x,s.y,big()*(.32+.4*pw));
+      hit(from==='fist'?0:1);
+    }
+    s.g=raw;s.since=now;s.done=0;
+  }
+  if((s.g==='two'||s.g==='rock')&&!s.done&&now-s.since>.3){s.done=1;s.g==='two'?(year(s.x,s.y),hit(2)):(heart(s.x,s.y),hit(3))}
+  if(s.g==='point'){for(let i=0;i<5;i++)ray(s.x,s.y,R()*TAU,R()*.22,R()<.5?PAL[1]:PAL[2],35+R()*50,{g:.008,b:.8});if(now-(s.h||0)>.6){s.h=now;hit(4)}}
+  const closed=s.g==='fist'||s.g==='pinch';
+  cursors[id]={x:s.x,y:s.y,closed,charge:closed?Math.min(1.6,now-s.closed):0};
+}
+function hands(list,aspect){
+  touched=now;
+  // keep identity by nearest previous x so left/right never swap
+  const used={};list.forEach(l=>{let id=null,best=.3;for(const k of['a','b'])if(!used[k]&&HS[k]&&now-HS[k].seen<.5){const e=Math.abs(HS[k].rx-l[9].x);if(e<best){best=e;id=k}}
+    if(!id)id=['a','b'].find(k=>!used[k]&&!(HS[k]&&now-HS[k].seen<.5))||['a','b'].find(k=>!used[k]);
+    if(!id)return;if(HS[id]&&now-HS[id].seen>=.5)delete HS[id];used[id]=1;track(id,l,aspect);HS[id].rx=l[9].x});
+  for(const k of['a','b'])if(!used[k]){cursors[k]=null;if(HS[k]&&now-HS[k].seen>=.5)delete HS[k]}
+  if(used.a&&used.b&&HS.a.g==='palm'&&HS.b.g==='palm'){if(!bothAt)bothAt=now;if(now-bothAt>.7&&now>showEnd){finale();hit(5)}}else bothAt=0;
+}
+
+/* ---------- guide ---------- */
+function pose(name){ // 21 points of a simple hand, 0..1
+  const up={palm:[1,1,1,1],fist:[0,0,0,0],pinch:[0,1,1,1],two:[1,1,0,0],rock:[1,0,0,1],point:[1,0,0,0]}[name];
+  const b=[[.36,.5],[.47,.46],[.58,.48],[.68,.54]],t=[[.27,.12],[.45,.04],[.63,.08],[.82,.22]],o=[{x:.5,y:.92}];
+  const th=name==='palm'?[[.36,.8],[.25,.7],[.16,.6],[.07,.5]]:name==='pinch'?[[.36,.8],[.26,.68],[.2,.55],[.2,.42]]:[[.38,.8],[.32,.7],[.4,.64],[.5,.63]];
+  th.forEach(([x,y])=>o.push({x,y}));
+  b.forEach(([x,y],i)=>{const e=t[i];if(name==='pinch'&&i===0)[[x,y],[.27,.34],[.2,.34],[.19,.4]].forEach(q=>o.push({x:q[0],y:q[1]}));
+    else if(up[i])for(let k=0;k<4;k++)o.push({x:x+(e[0]-x)*k/3,y:y+(e[1]-y)*k/3});
+    else[[0,0],[-.01,-.1],[.0,.03],[.0,.12]].forEach(q=>o.push({x:x+q[0],y:y+q[1]}))});
+  return o;
+}
+const paths=(l,sx=0,k=44)=>BONES.map(b=>'<path d="M'+b.map(i=>(sx+l[i].x*k).toFixed(1)+' '+(l[i].y*k).toFixed(1)).join('L')+'"/>').join('');
+const ITEMS=[['Fist, then open','Big bloom','palm',()=>mum(gw/2+(R()-.5)*gw*.5,gh*.34,big())],['Pinch, release','Small burst','pinch',()=>(R()<.5?peony:willow)(gw/2+(R()-.5)*gw*.6,gh*(.25+R()*.2),big()*.6)],['Peace sign','2027','two',()=>year(gw/2,gh*.36)],['Rock sign','Heart','rock',()=>heart(gw/2,gh*.36)],['Point','Draw sparks','point',()=>{const y=gh*.38;for(let i=0;i<70;i++)after(i*.014,()=>{const x=gw*(.2+.6*i/70),q=y+Math.sin(i/70*TAU*1.5)*gh*.1;for(let k=0;k<5;k++)ray(x,q,R()*TAU,R()*.2,k%2?PAL[1]:PAL[2],50+R()*50,{g:.008,b:.9})})}],['Both palms','3, 2, 1, finale','both',finale]];
+$('guide').innerHTML=ITEMS.map(([a,b,p],i)=>`<button type="button" data-i="${i}"><svg viewBox="-3 -2 ${p==='both'?64:50} 48" aria-hidden="true">${p==='both'?`<g transform="scale(.66) translate(0 12)">${paths(pose('palm'))}<g transform="translate(90 0) scale(-1 1)">${paths(pose('palm'))}</g></g>`:paths(pose(p))}</svg>${a}<small>${b}</small></button>`).join('');
+const gb=[...$('guide').children],tm=[];
+function hit(i){gb[i].classList.add('on');clearTimeout(tm[i]);tm[i]=setTimeout(()=>gb[i].classList.remove('on'),900)}
+const play=i=>{touched=now;ITEMS[i][3]();hit(i)};
+gb.forEach((b,i)=>b.onclick=()=>play(i));
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const i='123456'.indexOf(e.key);if(i>=0&&e.key)play(i)});
+
+/* pointer: press to charge, release to burst, drag to draw */
+let pd=null;const pos=e=>[e.clientX/innerWidth*gw,e.clientY/innerHeight*gh];
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const[x,y]=pos(e);pd={x,y,t:now,m:0};touched=now;cursors.p={x,y,closed:true,charge:0}};
+cv.onpointermove=e=>{if(!pd)return;const[x,y]=pos(e);pd.m+=Math.hypot(x-pd.x,y-pd.y);pd.x=x;pd.y=y;touched=now;if(pd.m>8){cursors.p=null;for(let i=0;i<6;i++)ray(x,y,R()*TAU,R()*.22,R()<.5?PAL[1]:PAL[2],40+R()*50,{g:.008,b:.8})}else cursors.p={x,y,closed:true,charge:now-pd.t}};
+cv.onpointerup=()=>{if(!pd)return;if(pd.m<=8)bursts[R()*3|0](pd.x,pd.y,big()*(.4+.6*Math.min(1,(now-pd.t)/1.6)));pd=null;cursors.p=null};
+cv.onpointercancel=()=>{pd=null;cursors.p=null};
+setInterval(()=>{if(pd&&cursors.p)cursors.p.charge=now-pd.t},60);
+
+$('snd').onclick=()=>setSound(!sound);
+
+/* ---------- camera ---------- */
+const vid=$('vid'),bx=$('bones').getContext('2d'),say=t=>$('msg').textContent=t;
+let live=false,stream,model,ready;
+const FILES=window.MP_FILES||{};
+function load(){
+  return ready=ready||(async()=>{
+    model=new Hands({locateFile:f=>FILES[f]||'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.55});
+    model.onResults(r=>{if(!live)return;const L=r.multiHandLandmarks||[];hands(L,vid.videoWidth/vid.videoHeight||1.33);
+      bx.clearRect(0,0,320,240);bx.strokeStyle='#ff8a5c';bx.fillStyle='#fff3ea';bx.lineWidth=3;
+      // match object-fit: cover
+      const vw=vid.videoWidth||4,vh=vid.videoHeight||3,k=Math.max(320/vw,240/vh),ox=(320-vw*k)/2,oy=(240-vh*k)/2,X=p=>ox+p.x*vw*k,Y=p=>oy+p.y*vh*k;
+      L.forEach(l=>{BONES.forEach(b=>{bx.beginPath();b.forEach(i=>bx.lineTo(X(l[i]),Y(l[i])));bx.stroke()});l.forEach(p=>bx.fillRect(X(p)-3,Y(p)-3,6,6))})});
+    await model.initialize();
+    const w=mk(64,48);w.getContext('2d').fillRect(0,0,64,48);await model.send({image:w});
+    document.documentElement.dataset.model='ready';if(!live&&!stream)say('Hand tracking is ready. Video stays in your browser and is never uploaded.');
+  })().catch(e=>{ready=null;document.documentElement.dataset.model='failed';console.error('hand model',e);throw e});
+}
+async function start(){
+  const b=$('start');b.disabled=true;b.textContent='Starting camera…';
+  try{sessionStorage.setItem('cam',Date.now())}catch(e){}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'}});
+  }catch(e){b.disabled=false;b.textContent='Turn on camera';
+    say(e.name==='NotFoundError'?'No camera found. Click the sky or a gesture to launch fireworks.':'The camera is blocked. Allow it in your browser and try again, or just click the sky.');return}
+  vid.srcObject=stream;await vid.play();
+  b.textContent='Loading hand tracking…';
+  try{await load()}catch(e){stream.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent='Try again';say('Hand tracking didn’t load (check your connection). You can still click the sky to launch fireworks.');return}
+  b.disabled=false;b.textContent='Turn on camera';b.hidden=true;$('view').hidden=false;$('cam').classList.add('live');
+  say('Raise a hand to the camera. Make a fist to charge, open it to launch.');live=true;tick();
+}
+let errs=0;
+async function tick(){if(!live)return;if(vid.readyState>=2&&!document.hidden){try{await model.send({image:vid});errs=0}catch(e){if(++errs>20){stop();say('Hand tracking stopped. Turn the camera on to restart.');return}}}requestAnimationFrame(tick)}
+function stop(){live=false;stream&&stream.getTracks().forEach(t=>t.stop());vid.srcObject=null;$('view').hidden=true;$('start').hidden=false;$('cam').classList.remove('live');cursors.a=cursors.b=null;for(const k in HS)delete HS[k];say('Camera is off.')}
+$('start').onclick=()=>{setSound(true);start()};$('stop').onclick=stop;
+// Allowing the camera reloads the page once: carry on from there.
+(async()=>{let t=0;try{t=+sessionStorage.getItem('cam');sessionStorage.removeItem('cam')}catch(e){}
+  if(Date.now()-t<60000)try{if((await navigator.permissions.query({name:'camera'})).state==='granted')start()}catch(e){}})();
+setTimeout(()=>load().catch(()=>{}),2500);
+
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,120)});
+resize();
+window.__fw={time:()=>now,hands,pose,classify,HS,play,count:()=>P.length};
+after(.3,()=>rocket(gw*.24,gh*.36,0));after(.8,()=>rocket(gw*.8,gh*.27,1));after(1.6,()=>year(gw/2,gh*.4));
+requestAnimationFrame(t=>{last=t;loop(t)});
+}
+</script>
+</body>
+</html>
