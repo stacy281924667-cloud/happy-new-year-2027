@@ -386,12 +386,17 @@ const BIG=[['hands_solution_packed_assets.data',1985451,''],['hand_landmark_lite
 let got={};
 function progress(){const total=BIG.reduce((a,x)=>a+x[1],0),done=BIG.reduce((a,x)=>a+Math.min(x[1],got[x[0]]||0),0),p=Math.min(99,Math.round(done/total*100));
   const btn=$('start');if(btn&&btn.disabled&&/^Loading/.test(btn.textContent))btn.textContent='Loading hand tracking… '+p+'%'}
+// keep the model on the phone after the first download, so later visits skip the network
+const store=async()=>{try{return await caches.open('hny-model-v1')}catch(e){return null}};
 async function grab(url,name,type){
+  const c=await store();
+  try{const hit=c&&await c.match(url);if(hit){const b=await hit.blob();if(b.size>1000){got[name]=b.size;progress();return URL.createObjectURL(new Blob([b],{type}))}}}catch(e){}
   for(let n=0;n<3;n++){
     try{const q=await fetch(url,n?{cache:'reload'}:{});if(!q.ok)throw new Error(q.status);
       const rd=q.body.getReader(),parts=[];got[name]=0;
       for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got[name]+=value.length;progress()}
-      return URL.createObjectURL(new Blob(parts,{type}))}
+      const blob=new Blob(parts,{type});if(c)c.put(url,new Response(blob)).catch(()=>{});
+      return URL.createObjectURL(blob)}
     catch(e){console.warn('retry',name,e);await new Promise(r=>setTimeout(r,600))}}
   throw new Error('download failed: '+name);
 }
