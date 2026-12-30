@@ -10,9 +10,9 @@
 <meta property="og:description" content="Set off pixel fireworks with your hands.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%23160c1c' d='M0 0h9v9H0z'/%3E%3Cpath fill='%23ff5a3c' d='M4 1h1v2H4zM4 6h1v2H4zM1 4h2v1H1zM6 4h2v1H6zM2 2h1v1H2zM6 2h1v1H6zM2 6h1v1H2zM6 6h1v1H6z'/%3E%3Cpath fill='%23ffb852' d='M4 4h1v1H4z'/%3E%3C/svg%3E">
 <style>
-@font-face{font-family:"Jersey 10";src:url(https://cdn.jsdelivr.net/npm/@fontsource/jersey-10@6.0.0/files/jersey-10-latin-400-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Noto Sans";font-weight:400;src:url(https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@6.0.1/files/noto-sans-latin-400-normal.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Noto Sans";font-weight:500;src:url(https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@6.0.1/files/noto-sans-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Jersey 10";src:url(fonts/jersey-10.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/@fontsource/jersey-10@6.0.0/files/jersey-10-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Sans";font-weight:400;src:url(fonts/noto-sans-400.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@6.0.1/files/noto-sans-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Noto Sans";font-weight:500;src:url(fonts/noto-sans-500.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/@fontsource/noto-sans@6.0.1/files/noto-sans-latin-500-normal.woff2) format("woff2");font-display:swap}
 :root{--bg:#160c1c;--ink:#fff3ea;--soft:#cdb9c6;--panel:#24142c;--line:#4b3050;--hot:#ff5a3c;--on:#230a08}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -69,7 +69,6 @@ h1{margin:0;font:400 clamp(42px,5.6vw,72px)/.95 "Jersey 10","Courier New",monosp
   <div id="guide"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('sky'),ctx=cv.getContext('2d'),R=Math.random,TAU=Math.PI*2;
@@ -371,10 +370,17 @@ for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,()=>{if(
 /* ---------- camera ---------- */
 const vid=$('vid'),bx=$('bones').getContext('2d'),say=t=>$('msg').textContent=t;
 let live=false,stream,model,ready;
-const FILES=window.MP_FILES||{};
+const FILES=window.MP_FILES||{},SOURCES=['mp/','https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'];
+async function reachable(b){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const q=await fetch(b+'hands.binarypb',{signal:c.signal});clearTimeout(t);return q.ok}catch(e){return false}}
+async function pickSource(){for(const b of SOURCES)if(await reachable(b))return b;throw new Error('no hand model source')}
+const addScript=src=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.crossOrigin='anonymous';el.onload=ok;el.onerror=()=>no(new Error('script '+src));document.head.appendChild(el)});
+// apps like WeChat open links in their own browser, which often has no camera
+const inApp=/MicroMessenger|Lark|Feishu|DingTalk|Weibo|QQ\/|MQQBrowser|AlipayClient|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
+const camHelp='Open this page in Safari or Chrome to use the camera (tap ··· then Open in browser). You can still tap the sky.';
 function load(){
   return ready=ready||(async()=>{
-    model=new Hands({locateFile:f=>FILES[f]||'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+    const base=window.Hands?'mp/':await pickSource();if(!window.Hands)await addScript(base+'hands.js');
+    model=new Hands({locateFile:f=>FILES[f]||base+f});
     model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.55});
     model.onResults(r=>{if(!live)return;const L=r.multiHandLandmarks||[];hands(L,vid.videoWidth/vid.videoHeight||1.33);
       bx.clearRect(0,0,320,240);bx.strokeStyle='#ff8a5c';bx.fillStyle='#fff3ea';bx.lineWidth=3;
@@ -383,19 +389,20 @@ function load(){
       L.forEach(l=>{BONES.forEach(b=>{bx.beginPath();b.forEach(i=>bx.lineTo(X(l[i]),Y(l[i])));bx.stroke()});l.forEach(p=>bx.fillRect(X(p)-3,Y(p)-3,6,6))})});
     await model.initialize();
     const w=mk(64,48);w.getContext('2d').fillRect(0,0,64,48);await model.send({image:w});
-    document.documentElement.dataset.model='ready';if(!live&&!stream)say('Hand tracking is ready. Video stays in your browser and is never uploaded.');
+    document.documentElement.dataset.model='ready';if(!live&&!stream&&!inApp)say('Hand tracking is ready. Video stays in your browser and is never uploaded.');
   })().catch(e=>{ready=null;document.documentElement.dataset.model='failed';console.error('hand model',e);throw e});
 }
 async function start(){
   const b=$('start');b.disabled=true;b.textContent='Starting camera…';
   try{sessionStorage.setItem('cam',Date.now())}catch(e){}
   try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Object.assign(new Error('no camera api'),{name:'NoApi'});
     stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},facingMode:'user'}});
   }catch(e){b.disabled=false;b.textContent='Turn on camera';
-    say(e.name==='NotFoundError'?'No camera found. Click the sky or a gesture to launch fireworks.':'The camera is blocked. Allow it in your browser and try again, or just click the sky.');return}
+    say(e.name==='NotFoundError'?'No camera found. Tap the sky or a gesture to launch fireworks.':inApp||e.name==='NoApi'?camHelp:'The camera is blocked. Allow it in your browser’s settings and try again, or just tap the sky.');return}
   vid.srcObject=stream;await vid.play();
   b.textContent='Loading hand tracking…';
-  try{await load()}catch(e){stream.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent='Try again';say('Hand tracking didn’t load (check your connection). You can still click the sky to launch fireworks.');return}
+  try{await load()}catch(e){stream.getTracks().forEach(t=>t.stop());b.disabled=false;b.textContent='Try again';say('Hand tracking didn’t load. Check your connection and try again. You can still tap the sky.');return}
   b.disabled=false;b.textContent='Turn on camera';b.hidden=true;$('view').hidden=false;$('cam').classList.add('live');
   say('Raise a hand to the camera. Make a fist to charge, open it to launch.');live=true;tick();
 }
@@ -407,6 +414,7 @@ $('start').onclick=()=>{setSound(true);start()};$('stop').onclick=stop;
 (async()=>{let t=0;try{t=+sessionStorage.getItem('cam');sessionStorage.removeItem('cam')}catch(e){}
   if(Date.now()-t<60000)try{if((await navigator.permissions.query({name:'camera'})).state==='granted')start()}catch(e){}})();
 setTimeout(()=>load().catch(()=>{}),2500);
+if(inApp)say(camHelp);
 
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(resize,120)});
 resize();
