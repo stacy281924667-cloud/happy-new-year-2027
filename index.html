@@ -370,26 +370,52 @@ for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,()=>{if(
 /* ---------- camera ---------- */
 const vid=$('vid'),bx=$('bones').getContext('2d'),say=(t,err)=>{const m=$('msg');m.textContent=err?t:'';m.hidden=!err};
 let live=false,stream,model,ready;
-const FILES=window.MP_FILES||{},SOURCES=['mp/','https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'];
-async function reachable(b){try{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);const q=await fetch(b+'hands.binarypb',{signal:c.signal});clearTimeout(t);return q.ok}catch(e){return false}}
-async function pickSource(){for(const b of SOURCES)if(await reachable(b))return b;throw new Error('no hand model source')}
+const FILES=window.MP_FILES||{},SOURCES=['mp2/','https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'];
 const addScript=src=>new Promise((ok,no)=>{const el=document.createElement('script');el.src=src;el.crossOrigin='anonymous';el.onload=ok;el.onerror=()=>no(new Error('script '+src));document.head.appendChild(el)});
 // apps like WeChat open links in their own browser, which often has no camera
 const inApp=/MicroMessenger|Lark|Feishu|DingTalk|Weibo|QQ\/|MQQBrowser|AlipayClient|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent);
 const camHelp='Open this page in Safari or Chrome to use the camera (tap ··· then Open in browser). You can still tap the sky.';
+function onHands(r){if(!live)return;const L=r.multiHandLandmarks||[];hands(L,vid.videoWidth/vid.videoHeight||1.33);
+  bx.clearRect(0,0,320,240);bx.strokeStyle='#ff8a5c';bx.fillStyle='#fff3ea';bx.lineWidth=3;
+  // match object-fit: cover
+  const vw=vid.videoWidth||4,vh=vid.videoHeight||3,k=Math.max(320/vw,240/vh),ox=(320-vw*k)/2,oy=(240-vh*k)/2,X=p=>ox+p.x*vw*k,Y=p=>oy+p.y*vh*k;
+  L.forEach(l=>{BONES.forEach(b=>{bx.beginPath();b.forEach(i=>bx.lineTo(X(l[i]),Y(l[i])));bx.stroke()});l.forEach(p=>bx.fillRect(X(p)-3,Y(p)-3,6,6))})}
+// download the big files ourselves: in parallel, retried, with progress
+const simd=WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+const BIG=[['hands_solution_packed_assets.data',1985451,''],['hand_landmark_lite.tflite',2071408,''],[simd?'hands_solution_simd_wasm_bin.wasm':'hands_solution_wasm_bin.wasm',simd?6026259:5917209,'application/wasm']];
+let got={};
+function progress(){const total=BIG.reduce((a,x)=>a+x[1],0),done=BIG.reduce((a,x)=>a+Math.min(x[1],got[x[0]]||0),0),p=Math.min(99,Math.round(done/total*100));
+  const btn=$('start');if(btn&&btn.disabled&&/^Loading/.test(btn.textContent))btn.textContent='Loading hand tracking… '+p+'%'}
+async function grab(url,name,type){
+  for(let n=0;n<3;n++){
+    try{const q=await fetch(url,n?{cache:'reload'}:{});if(!q.ok)throw new Error(q.status);
+      const rd=q.body.getReader(),parts=[];got[name]=0;
+      for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got[name]+=value.length;progress()}
+      return URL.createObjectURL(new Blob(parts,{type}))}
+    catch(e){console.warn('retry',name,e);await new Promise(r=>setTimeout(r,600))}}
+  throw new Error('download failed: '+name);
+}
+const within=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('timed out')),ms))]);
+async function tryLoad(b){
+  got={};
+  const urls=await Promise.all(BIG.map(([n,,t])=>FILES[n]?FILES[n]:grab(b+n,n,t)));
+  const local={};BIG.forEach(([n],i)=>local[n]=urls[i]);
+  if(!window.Hands)await addScript(b+'hands.js');
+  const m=new Hands({locateFile:f=>local[f]||FILES[f]||b+f});
+  m.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.55});
+  m.onResults(onHands);
+  // the big files are in memory now, so starting up should be quick
+  await within(m.initialize(),30000);
+  const w=mk(64,48);w.getContext('2d').fillRect(0,0,64,48);await within(m.send({image:w}),15000);
+  return m;
+}
 function load(){
   return ready=ready||(async()=>{
-    const base=window.Hands?'mp/':await pickSource();if(!window.Hands)await addScript(base+'hands.js');
-    model=new Hands({locateFile:f=>FILES[f]||base+f});
-    model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.6,minTrackingConfidence:.55});
-    model.onResults(r=>{if(!live)return;const L=r.multiHandLandmarks||[];hands(L,vid.videoWidth/vid.videoHeight||1.33);
-      bx.clearRect(0,0,320,240);bx.strokeStyle='#ff8a5c';bx.fillStyle='#fff3ea';bx.lineWidth=3;
-      // match object-fit: cover
-      const vw=vid.videoWidth||4,vh=vid.videoHeight||3,k=Math.max(320/vw,240/vh),ox=(320-vw*k)/2,oy=(240-vh*k)/2,X=p=>ox+p.x*vw*k,Y=p=>oy+p.y*vh*k;
-      L.forEach(l=>{BONES.forEach(b=>{bx.beginPath();b.forEach(i=>bx.lineTo(X(l[i]),Y(l[i])));bx.stroke()});l.forEach(p=>bx.fillRect(X(p)-3,Y(p)-3,6,6))})});
-    await model.initialize();
-    const w=mk(64,48);w.getContext('2d').fillRect(0,0,64,48);await model.send({image:w});
-    document.documentElement.dataset.model='ready';
+    // our own copy first (each file is retried), then the CDN
+    let err;
+    for(const b of SOURCES){
+      try{model=await tryLoad(b);document.documentElement.dataset.model='ready';return}catch(e){err=e;console.warn('hand model from',b,e)}}
+    throw err;
   })().catch(e=>{ready=null;document.documentElement.dataset.model='failed';console.error('hand model',e);throw e});
 }
 async function start(){
